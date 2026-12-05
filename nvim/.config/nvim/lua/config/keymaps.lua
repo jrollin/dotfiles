@@ -34,3 +34,10 @@ vim.keymap.set(
   "<CMD>execute 'r! scrapr  -u '.shellescape(@+, 1) <CR>",
   { desc = "Retrieve url infos" }
 )
+
+-- same URL resolution as gx (markdown link target from anywhere on the link); private API, may change
+map("n", "gY", function()
+  local url = vim.ui._get_urls()[1]
+  vim.fn.setreg("+", url)
+  vim.notify("Copied: " .. url)
+end, { desc = "Copy link target under cursor" })
