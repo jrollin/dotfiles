@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 
 install_basics() {
+    # ncdu: find the largest files
     apt install \
       git \
       unzip \
@@ -13,9 +14,7 @@ install_basics() {
       sshpass \
       cmake \
       build-essential \
-      # tools
-      # most larges files
-      ncdu 
+      ncdu
 }
 
 install_search() {
@@ -41,9 +40,9 @@ install_i3status() {
 
 install_sound() {
     # remplace pulseaudio by pipewire (ubuntu 22.04 )
+    # https://gist.github.com/the-spyke/2de98b22ff4f978ebf0650c90e82027e
+    # remove session and add wireplumber
     echo "installing pipewire.." \
-             #https://gist.github.com/the-spyke/2de98b22ff4f978ebf0650c90e82027e
-             # remove session and add wireplumber
              && apt-get install pipewire-media-session- pipewire-pulse wireplumber \
              && systemctl --user --now enable wireplumber.service
 
@@ -51,12 +50,12 @@ install_sound() {
         && apt install pipewire-audio-client-libraries \
         &&  cp /usr/share/doc/pipewire/examples/alsa.conf.d/99-pipewire-default.conf /etc/alsa/conf.d/
 
+    # remove pulseaudio bluetooth
     echo "installing alsa plugin.." \
-       # remove pulseaudio bluetooth
        && apt install libldacbt-{abr,enc}2 libspa-0.2-bluetooth pulseaudio-module-bluetooth-
 
     echo "installing audio control.." \
-          && apt pavucontrol
+          && apt install pavucontrol
 
 
     ### check config ok
@@ -80,11 +79,11 @@ install_laptop() {
 }
 
 install_sway() {
+    # mako: notification daemon
     echo "installing sway.." \
     && apt install sway swaylock \
     clipman \
-    waybar \ 
-    # notif
+    waybar \
     mako
 }
 
@@ -101,7 +100,7 @@ install_power(){
     # sudo apt update
     # sudo apt install tlpui
 
-    apt tlp powertop thermald
+    apt install tlp powertop thermald
 
     # ps: enable each service 
     # sudo systemctl enable --now thermald

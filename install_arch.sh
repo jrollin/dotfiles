@@ -1,4 +1,4 @@
-#/bin/sh
+#!/usr/bin/env bash
 
 # stow for dotconfig
 pacman -S stow
