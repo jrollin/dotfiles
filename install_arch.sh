@@ -38,7 +38,8 @@ pacman -S \
 	htop \
 	imagemagick \
 	jq \
-	socat
+	socat \
+	libnotify
 
 #xorg intel
 ## Install Intel graphic drivers

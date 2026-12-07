@@ -71,7 +71,7 @@ install_blue() {
 
 install_utils() {
     echo "installing utils.." \
-    && apt install tldr htop  jq socat
+    && apt install tldr htop  jq socat libnotify-bin
 }
 
 install_laptop() {
