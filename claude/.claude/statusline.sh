@@ -28,9 +28,7 @@ if command -v jq >/dev/null 2>&1; then
     @sh "lines_added=\(.cost.total_lines_added // "" | e)",
     @sh "lines_removed=\(.cost.total_lines_removed // "" | e)",
     @sh "git_worktree=\(.workspace.git_worktree // "" | e)",
-    @sh "worktree_name=\(.worktree.name // "" | e)",
-    @sh "worktree_branch=\(.worktree.branch // "" | e)",
-    @sh "worktree_path=\(.worktree.path // "" | e)"
+    @sh "worktree_name=\(.worktree.name // "" | e)"
   ' 2>/dev/null)"
 else
   # Bash fallback (minimal fields)
@@ -44,7 +42,7 @@ else
   rate_5h="" rate_5h_resets="" rate_7d="" rate_7d_resets=""
   project_dir="" version="" agent_name="" git_worktree=""
   pr_number="" pr_review_state="" lines_added="" lines_removed=""
-  worktree_name="" worktree_branch="" worktree_path=""
+  worktree_name=""
 fi
 
 format_tokens() {
@@ -74,8 +72,14 @@ fi
 # Git branch and status
 git_branch=""
 git_status_icons=""
+repo_name=""
+incoming_added=""
+incoming_removed=""
 if git --no-optional-locks rev-parse --git-dir >/dev/null 2>&1; then
   git_branch=$(git --no-optional-locks branch --show-current 2>/dev/null || git --no-optional-locks rev-parse --short HEAD 2>/dev/null)
+  # Common dir points at the main repo's .git even from a linked worktree
+  git_common_dir=$(git --no-optional-locks rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+  [ -n "$git_common_dir" ] && repo_name=$(basename "$(dirname "$git_common_dir")")
 
   if ! git --no-optional-locks diff --quiet 2>/dev/null; then
     git_status_icons="${git_status_icons}*"
@@ -86,27 +90,46 @@ if git --no-optional-locks rev-parse --git-dir >/dev/null 2>&1; then
 
   upstream=$(git --no-optional-locks rev-parse --abbrev-ref @{upstream} 2>/dev/null)
   if [ -n "$upstream" ]; then
+    # Throttled background fetch so ↓ tracks the remote; CLAUDE_STATUSLINE_FETCH_MIN=0 disables it
+    fetch_min=${CLAUDE_STATUSLINE_FETCH_MIN:-20}
+    if [ -n "$git_common_dir" ] && [ "$fetch_min" -gt 0 ] 2>/dev/null; then
+      stamp="$git_common_dir/statusline-fetch.stamp"
+      # Stamp before fetching so offline or failing fetches still wait a full interval
+      if [ -z "$(find "$stamp" -mmin -"$fetch_min" 2>/dev/null)" ] && touch "$stamp" 2>/dev/null; then
+        # BatchMode: a passphrase prompt would hang or draw over the terminal
+        ssh_cmd=$(git config core.sshCommand || echo ssh)
+        (GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="$ssh_cmd -o BatchMode=yes" \
+          git fetch --quiet --no-tags --no-auto-maintenance </dev/null >/dev/null 2>&1 &)
+      fi
+    fi
+
     ahead=$(git --no-optional-locks rev-list --count @{upstream}..HEAD 2>/dev/null)
     behind=$(git --no-optional-locks rev-list --count HEAD..@{upstream} 2>/dev/null)
-    [ "$ahead" -gt 0 ] && git_status_icons="${git_status_icons}↑"
-    [ "$behind" -gt 0 ] && git_status_icons="${git_status_icons}↓"
+    [ "${ahead:-0}" -gt 0 ] && git_status_icons="${git_status_icons}↑${ahead}"
+    [ "${behind:-0}" -gt 0 ] && git_status_icons="${git_status_icons}↓${behind}"
+    # Lines the next pull brings in: upstream side since the merge base, binary files skipped
+    if [ "${behind:-0}" -gt 0 ]; then
+      read -r incoming_added incoming_removed < <(
+        git --no-optional-locks diff --numstat "HEAD...@{upstream}" 2>/dev/null |
+          awk '$1 != "-" { a += $1; d += $2 } END { print a + 0, d + 0 }'
+      )
+    fi
   fi
 fi
 
 # --- Output ---
 
-printf '\033[01;32m[\033[01;37m📁 %s\033[01;32m]\033[00m ' "$dir_basename"
+dir_label="$dir_basename"
+[ -n "$worktree_name" ] && dir_label="${repo_name:-$dir_basename}"
+printf '\033[01;32m[\033[01;37m📁 %s\033[01;32m]\033[00m ' "$dir_label"
 
 if [ -n "$project_basename" ]; then
   printf '\033[38;5;208m📂 %s\033[0m ' "$project_basename"
 fi
 
-# Worktree indicator (teal, before git branch)
+# Worktree indicator (teal, before git branch); branch is shown in the git segment
 if [ -n "$worktree_name" ]; then
-  wt_label="$worktree_name"
-  [ -n "$worktree_branch" ] && wt_label="$worktree_name:$worktree_branch"
-  [ -n "$worktree_path" ] && wt_label="$wt_label ($worktree_path)"
-  printf '\033[38;5;43m🌿%s\033[0m ' "$wt_label"
+  printf '\033[38;5;43m🌿%s\033[0m ' "$worktree_name"
 fi
 
 if [ -n "$git_branch" ]; then
@@ -114,6 +137,8 @@ if [ -n "$git_branch" ]; then
   if [ -n "$git_status_icons" ]; then
     printf '\033[38;5;214m%s' "$git_status_icons"
   fi
+  [ "${incoming_added:-0}" -gt 0 ] && printf ' \033[38;5;78m+%s' "$incoming_added"
+  [ "${incoming_removed:-0}" -gt 0 ] && printf ' \033[38;5;203m-%s' "$incoming_removed"
   printf '\033[38;5;150m)\033[0m '
 fi
 
