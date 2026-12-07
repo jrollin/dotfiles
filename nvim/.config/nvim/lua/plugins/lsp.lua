@@ -94,6 +94,10 @@ return {
               vim.keymap.set("n", "<leader>mp", function()
                 mpls_preview(server, args.buf)
               end, { buffer = args.buf, desc = "Markdown Preview" })
+              -- disable, not stop: a stopped-but-enabled config restarts on the next markdown buffer
+              vim.keymap.set("n", "<leader>ms", function()
+                vim.lsp.enable(server, false)
+              end, { buffer = args.buf, desc = "Markdown Preview Stop" })
             end,
             desc = "mpls: bind lazy-start preview keymap",
           })
