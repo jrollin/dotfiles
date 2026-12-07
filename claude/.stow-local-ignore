@@ -1,0 +1,20 @@
+# settings.json is a reference snapshot, not stowed: Claude Code rewrites the live file
+^/\.claude/settings\.json$
+
+# stow built-in defaults (a local ignore file replaces them)
+RCS
+.+,v
+CVS
+\.\#.+
+\.cvsignore
+\.svn
+_darcs
+\.hg
+\.git
+\.gitignore
+\.gitmodules
+.+~
+\#.*\#
+^/README.*
+^/LICENSE.*
+^/COPYING

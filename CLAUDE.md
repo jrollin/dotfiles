@@ -89,6 +89,8 @@ tracked files. Every layer already has a seam:
 - `git/.gitconfig` uses `includeIf gitdir:` to load `.gitconfig-work` (`~/workspace/`) and
   `.gitconfig-perso` (`~/personal/`) — both untracked, so identities stay out of the repo
 - `claude/.claude/.gitignore` excludes `settings.local.json` and `skills/`
+- `claude/.stow-local-ignore` keeps `settings.json` out of stow: Claude Code rewrites the live
+  `~/.claude/settings.json`, so the tracked copy is a reference snapshot, synced by hand
 
 ## Notable packages
 
