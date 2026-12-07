@@ -16,3 +16,18 @@ These use `osascript keystroke` to send the literal character regardless of acti
 ## utils
 
 shottr (screnshot )
+
+## Claude Code notifications
+
+The `claude/.claude/hooks/notify-tmux.sh` Notification hook alerts when Claude Code needs attention.
+The title names the tmux `session:window`; clicking focuses Ghostty and switches tmux to that pane.
+
+- Install `terminal-notifier` (in `brew.txt`); without it the hook falls back to `osascript`,
+  whose alerts open Script Editor on click
+- Register it once with macOS: `open "$(brew --prefix terminal-notifier)/terminal-notifier.app"`
+  (run from the CLI only, the Homebrew app fails with
+  `Notifications are not allowed for this application`)
+- System Settings → Notifications → **terminal-notifier**: allow, style **Banners**
+- System Settings → Notifications → **Ghostty**: off, otherwise Claude Code's own terminal
+  alert (passed through tmux by `allow-passthrough`) duplicates every notification
+- Troubleshoot with `terminal-notifier -diagnose`

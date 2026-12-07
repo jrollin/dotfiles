@@ -10,7 +10,15 @@ if [ -n "$TMUX_PANE" ]; then
 fi
 title="Claude Code${where:+ $where}"
 
-if [ "$(uname -s)" = "Darwin" ]; then
+if [ "$(uname -s)" = "Darwin" ] && command -v terminal-notifier >/dev/null; then
+  # click focuses Ghostty and switches tmux to the pane that asked;
+  # pane id is validated because -execute runs through a shell
+  args=(-title "$title" -message "$msg" -activate com.mitchellh.ghostty)
+  if [[ "$TMUX_PANE" =~ ^%[0-9]+$ ]]; then
+    args+=(-execute "$(command -v tmux) switch-client -t $TMUX_PANE")
+  fi
+  terminal-notifier "${args[@]}"
+elif [ "$(uname -s)" = "Darwin" ]; then
   # argv keeps quotes in the message from breaking the AppleScript
   osascript -e 'on run argv' \
     -e 'display notification (item 2 of argv) with title (item 1 of argv)' \

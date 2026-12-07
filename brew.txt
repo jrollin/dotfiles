@@ -16,6 +16,7 @@ coreutils
 btop
 htop
 tmux
+terminal-notifier
 
 # dev tools
 gh
