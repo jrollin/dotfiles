@@ -21,6 +21,9 @@ shottr (screnshot )
 
 The `claude/.claude/hooks/notify-tmux.sh` Notification hook alerts when Claude Code needs attention.
 The title names the tmux `session:window`; clicking focuses Ghostty and switches tmux to that pane.
+It also rings the pane's bell, so tmux flags the window `!` (red in the dracula status bar, see
+`tmux/.config/tmux/dracula-bell.sh`) and in `prefix s` / `prefix w` until the window is visited;
+the session row lists the flagged window indexes (`! 2 3`).
 
 - Install `terminal-notifier` (in `brew.txt`); without it the hook falls back to `osascript`,
   whose alerts open Script Editor on click

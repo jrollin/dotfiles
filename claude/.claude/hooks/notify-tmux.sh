@@ -7,6 +7,9 @@ if [ -n "$TMUX_PANE" ]; then
   # auto-renamed windows carry the claude version, so show the name only when set by hand;
   # pane_id guard: tmux prints ":" with exit 0 for a pane that no longer exists
   where=$(tmux display-message -p -t "$TMUX_PANE" '#{?pane_id,#S:#I#{?automatic-rename,, #W},}' 2>/dev/null)
+  # bell flags the window "!" in the status bar and choose-tree until it is visited
+  tty=$(tmux display-message -p -t "$TMUX_PANE" '#{?pane_id,#{pane_tty},}' 2>/dev/null)
+  [ -w "$tty" ] && printf '\a' >"$tty"
 fi
 title="Claude Code${where:+ $where}"
 
