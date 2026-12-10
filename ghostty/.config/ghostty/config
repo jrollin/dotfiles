@@ -30,6 +30,8 @@ window-padding-x = 8
 window-padding-y = 8
 # background = 000000
 background-opacity = 0.85
+# also fade cells with an explicit background: tmux paints its panes, which kept them opaque
+background-opacity-cells = true
 background-blur = 30
 
 # keybinds
