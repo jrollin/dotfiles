@@ -68,7 +68,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'F=$(echo \"$CLAUDE_TOOL_INPUT\" | jq -r .file_path 2>/dev/null); case \"${F##*/}\" in .env*|*.pem|*.key|*credentials*|*secret*) echo \"BLOCKED: refusing to edit sensitive file: $F\" >&2; exit 1;; esac'"
+            "command": "bash -c 'F=$(jq -r \".tool_input.file_path // empty\" 2>/dev/null); case \"${F##*/}\" in .env*|*.pem|*.key|*credentials*|*secret*) echo \"BLOCKED: refusing to edit sensitive file: $F\" >&2; exit 2;; esac'"
           }
         ]
       },
