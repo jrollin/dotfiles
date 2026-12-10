@@ -109,7 +109,9 @@ tracked files. Every layer already has a seam:
   - `settings.json` hooks (JSON holds no comments, so they are explained here):
     - `Notification`: `hooks/notify-tmux.sh` sends a desktop alert naming the tmux pane that waits
     - `PostToolUse` `Bash` and `SessionEnd`: `hooks/review-pr-track.sh` records the PR read with
-      `gh pr view|diff|review|checkout`, for the status line, and deletes the record at session end
+      `gh pr diff|review|checkout`, for the status line
+      - deletes the record when the session starts its own work (`git checkout -b`, `git switch -c`,
+        `git commit`, `gh pr create`) or ends
     - `PreToolUse` `Write|Edit`: refuses edits to secret-looking files
     - `PostToolUse` `Write|Edit`: runs the linter that matches the file type
     - `PreToolUse` `Bash`: `rtk hook claude` condenses command output

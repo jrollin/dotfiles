@@ -12,8 +12,10 @@ eval "$(jq -r '
 [[ "$sid" =~ ^[A-Za-z0-9_-]+$ ]] || exit 0
 repo_re='^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$'
 
+clear_record() { [ -O "$dir" ] && rm -f "$dir/$sid" "$dir/$sid".*; }
+
 if [ "$event" = "SessionEnd" ]; then
-  [ -O "$dir" ] && rm -f "$dir/$sid" "$dir/$sid".*
+  clear_record
   exit 0
 fi
 
@@ -46,6 +48,11 @@ resolve_repo() {
 # quoted text holding spaces or separators is masked in left-to-right pairs; heredoc bodies are not
 masked=$(perl -0777 -pe 's/("[^"]*"|\x27[^\x27]*\x27)/ $1 =~ m{[\s|;&]} ? "_" : $1 /ge' <<<"$cmd")
 
+# own work (new branch, commit, new PR) ends the review shown in the status line
+cmd_start='(^|[;&|(`[:space:]])'
+work_re="${cmd_start}git( -C [^[:space:]]+)? (checkout -[bB]|switch -[cC]|commit)([[:space:]]|$)|${cmd_start}gh pr create([[:space:]]|$)"
+[[ "$masked" =~ $work_re ]] && clear_record
+
 number="" repo="" prefix="" match_prefix=""
 nl=$'\n'
 rest=$masked
@@ -57,7 +64,8 @@ while [[ "$rest" == *"gh pr "* ]]; do
   rest=${rest#*gh pr }
   seg=${rest%%[|;&)\`"${nl}"]*}
   read -ra toks <<<"$seg"
-  case "${toks[0]}" in view | diff | review | checkout) ;; *) continue ;; esac
+  # a review reads the diff; gh pr view alone is usually a metadata lookup
+  case "${toks[0]}" in diff | review | checkout) ;; *) continue ;; esac
   n="" r=""
   [[ "$lead" =~ GH_REPO=([^[:space:]]+) ]] && r=${BASH_REMATCH[1]//[\"\']/}
   for ((i = 1; i < ${#toks[@]}; i++)); do
