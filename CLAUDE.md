@@ -106,6 +106,18 @@ tracked files. Every layer already has a seam:
   stows to `~/.claude/CLAUDE.md` (the global instructions) and delegates coding/testing/git/security/docs
   rules to `claude/.claude/rules/*.md`. Editing these files changes future Claude Code sessions' behavior
   on **every** project, so treat them as higher-blast-radius than any other package here.
+  - `settings.json` hooks (JSON holds no comments, so they are explained here):
+    - `Notification`: `hooks/notify-tmux.sh` sends a desktop alert naming the tmux pane that waits
+    - `PostToolUse` `Bash` and `SessionEnd`: `hooks/review-pr-track.sh` records the PR read with
+      `gh pr view|diff|review|checkout`, for the status line, and deletes the record at session end
+    - `PreToolUse` `Write|Edit`: refuses edits to secret-looking files
+    - `PostToolUse` `Write|Edit`: runs the linter that matches the file type
+    - `PreToolUse` `Bash`: `rtk hook claude` condenses command output
+  - `statusline.sh` shows two PR segments, both clickable (OSC 8):
+    - `⏳PR#n`: the open PR of the current branch, provided by Claude Code
+    - `👀PR#n`: the PR under review, recorded by `review-pr-track.sh`
+    - tmux keeps the links only with the `hyperlinks` terminal feature (`tmux/.config/tmux/tmux.conf`)
+  - `RTK.md` is written by rtk and loaded into the global instructions by the `@RTK.md` line
 - **`kanata/`** — cross-platform remapper; `.config/kanata/` is stowable, `system/` holds a systemd
   unit that is installed by hand (see `kanata/README.md`).
 

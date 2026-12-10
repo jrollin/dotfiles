@@ -91,6 +91,25 @@
             "command": "bash -c 'F=$(jq -r \".tool_input.file_path // empty\"); [ -z \"$F\" ] && exit 0; case \"$F\" in *.rs) cargo check --message-format=short 2>&1 | head -20;; *.ts|*.tsx|*.js|*.jsx) if [ -f \"$(git rev-parse --show-toplevel 2>/dev/null)/biome.json\" ] || [ -f \"$(git rev-parse --show-toplevel 2>/dev/null)/biome.jsonc\" ]; then biome check --write \"$F\" 2>&1 | tail -5; elif [ -f \"$(git rev-parse --show-toplevel 2>/dev/null)/.eslintrc*\" ] || [ -f \"$(git rev-parse --show-toplevel 2>/dev/null)/eslint.config*\" ]; then npx --no-install eslint --fix \"$F\" 2>&1 | tail -5; fi;; *.py) if command -v ruff &>/dev/null; then ruff check --fix \"$F\" 2>&1 | tail -5; fi;; *.rb) if [ -f \"$(git rev-parse --show-toplevel 2>/dev/null)/.rubocop.yml\" ]; then bundle exec rubocop -a \"$F\" 2>&1 | tail -5; fi;; *.sh|*.bash) if command -v shellcheck &>/dev/null; then shellcheck \"$F\" 2>&1 | tail -10; fi;; esac'"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/review-pr-track.sh"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/review-pr-track.sh"
+          }
+        ]
       }
     ]
   },

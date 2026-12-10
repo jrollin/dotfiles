@@ -25,6 +25,8 @@ if command -v jq >/dev/null 2>&1; then
     @sh "agent_name=\(.agent.name // "" | e)",
     @sh "pr_number=\(.pr.number // "" | e)",
     @sh "pr_review_state=\(.pr.review_state // "" | e)",
+    @sh "pr_url=\(.pr.url // "" | e)",
+    @sh "session_id=\(.session_id // "" | e)",
     @sh "lines_added=\(.cost.total_lines_added // "" | e)",
     @sh "lines_removed=\(.cost.total_lines_removed // "" | e)",
     @sh "git_worktree=\(.workspace.git_worktree // "" | e)",
@@ -42,7 +44,7 @@ else
   rate_5h="" rate_5h_resets="" rate_7d="" rate_7d_resets=""
   project_dir="" version="" agent_name="" git_worktree=""
   pr_number="" pr_review_state="" lines_added="" lines_removed=""
-  worktree_name=""
+  worktree_name="" pr_url="" session_id=""
 fi
 
 format_tokens() {
@@ -117,6 +119,41 @@ if git --no-optional-locks rev-parse --git-dir >/dev/null 2>&1; then
   fi
 fi
 
+# PR under review, recorded by hooks/review-pr-track.sh; hidden when it is the branch's own PR
+lc() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+review_pr="" review_repo="" review_state="" review_repo_lc="" current_slug_lc=""
+review_dir="${TMPDIR:-/tmp}/claude-review-pr"
+# owner check: a shared /tmp folder created by another user must not feed the status line
+if [[ "$session_id" =~ ^[A-Za-z0-9_-]+$ ]] && [ -O "$review_dir" ] && [ -f "$review_dir/$session_id" ]; then
+  IFS=$'\t' read -r review_pr review_repo <"$review_dir/$session_id"
+  [[ "$review_pr" =~ ^[0-9]+$ && "$review_repo" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || review_pr=""
+fi
+if [ -n "$review_pr" ]; then
+  current_slug=""
+  [[ "$pr_url" =~ /([^/]+/[^/]+)/pull/ ]] && current_slug=${BASH_REMATCH[1]}
+  if [ -z "$current_slug" ]; then
+    origin_url=$(git --no-optional-locks remote get-url origin 2>/dev/null)
+    [[ "${origin_url%.git}" =~ [:/]([^/:]+/[^/:]+)$ ]] && current_slug=${BASH_REMATCH[1]}
+  fi
+  # GitHub owner and repo names are case-insensitive
+  review_repo_lc=$(lc "$review_repo")
+  current_slug_lc=$(lc "$current_slug")
+  [ "$review_pr" = "$pr_number" ] && [ "$review_repo_lc" = "$current_slug_lc" ] && review_pr=""
+fi
+if [ -n "$review_pr" ]; then
+  # one cache per PR: a fetch still running for the previous PR cannot overwrite this one
+  review_cache="$review_dir/$session_id.${review_repo//\//_}.$review_pr.state"
+  # refresh in the background at most once a minute (gh takes ~1s); the cache holds one GitHub state word
+  if [ -z "$(find "$review_cache" -mmin -1 2>/dev/null)" ] && touch "$review_cache" 2>/dev/null; then
+    # the record check keeps a fetch that outlives SessionEnd from leaving a cache file behind
+    (gh pr view "$review_pr" -R "$review_repo" --json state,isDraft,reviewDecision \
+      --jq 'if .state != "OPEN" then .state elif .isDraft then "DRAFT" else (.reviewDecision // "") end' \
+      >"$review_cache.tmp" 2>/dev/null && [ -f "$review_dir/$session_id" ] && mv "$review_cache.tmp" "$review_cache"
+    rm -f "$review_cache.tmp") </dev/null >/dev/null 2>&1 &
+  fi
+  review_state=$(cat "$review_cache" 2>/dev/null)
+fi
+
 # --- Output ---
 
 dir_label="$dir_basename"
@@ -154,7 +191,35 @@ if [ -n "$pr_number" ]; then
     draft)             pr_color=240; pr_icon='📝' ;;
     *)                 pr_color=214; pr_icon='⏳' ;;
   esac
-  printf '\033[38;5;%sm%sPR#%s\033[0m ' "$pr_color" "$pr_icon" "$pr_number"
+  # OSC 8 makes the label a clickable link; the URL is checked so it cannot inject escapes
+  pr_link_open="" pr_link_close=""
+  if [[ "$pr_url" =~ ^https://[A-Za-z0-9./_-]+$ ]]; then
+    pr_link_open="\033]8;;$pr_url\a" pr_link_close='\033]8;;\a'
+  fi
+  printf '\033[38;5;%sm%b%sPR#%s%b\033[0m ' "$pr_color" "$pr_link_open" "$pr_icon" "$pr_number" "$pr_link_close"
+fi
+
+# PR under review, colored by GitHub state; repo name shown when it is another repo
+if [ -n "$review_pr" ]; then
+  case "$review_state" in
+    APPROVED)          review_color=78 ;;
+    CHANGES_REQUESTED) review_color=203 ;;
+    DRAFT | CLOSED)    review_color=240 ;;
+    MERGED)            review_color=141 ;;
+    *)                 review_color=214 ;;
+  esac
+  review_label="PR#$review_pr"
+  if [ "$review_repo_lc" != "$current_slug_lc" ]; then
+    # a fork and its upstream share the repo name: the owner tells them apart
+    if [ "${review_repo_lc#*/}" = "${current_slug_lc#*/}" ]; then
+      review_label="$review_repo#$review_pr"
+    else
+      review_label="${review_repo#*/}#$review_pr"
+    fi
+  fi
+  # repo and number were validated when read, so the URL is safe inside OSC 8
+  printf '\033[38;5;%sm\033]8;;https://github.com/%s/pull/%s\a👀%s\033]8;;\a\033[0m ' \
+    "$review_color" "$review_repo" "$review_pr" "$review_label"
 fi
 
 # Session line churn
