@@ -1,6 +1,9 @@
 # settings.json is a reference snapshot, not stowed: Claude Code rewrites the live file
 ^/\.claude/settings\.json$
 
+# ~/.claude/skills is a link to ~/.agents/skills, owned by the skills installer
+^/\.claude/skills$
+
 # stow built-in defaults (a local ignore file replaces them)
 RCS
 .+,v

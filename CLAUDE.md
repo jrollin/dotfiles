@@ -90,7 +90,8 @@ tracked files. Every layer already has a seam:
   `.gitconfig-perso` (`~/personal/`) — both untracked, so identities stay out of the repo
 - `claude/.claude/.gitignore` excludes `settings.local.json` and `skills/`
 - `claude/.stow-local-ignore` keeps `settings.json` out of stow: Claude Code rewrites the live
-  `~/.claude/settings.json`, so the tracked copy is a reference snapshot, synced by hand
+  `~/.claude/settings.json`, so the tracked copy is a reference snapshot, synced by hand.
+  It also skips `skills`: `~/.claude/skills` is a link to `~/.agents/skills`, owned by the skills installer
 
 ## Notable packages
 

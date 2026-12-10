@@ -34,7 +34,6 @@ For non-trivial projects, consider maintaining project knowledge in markdown:
 
 ## Tools
 
-- If `rtk` is installed, use `rtk gain` / `rtk discover` for token analytics. Other commands are auto-rewritten by the hook.
 - Use cartog to explore and find code when relevant. Avoid grep search.
 
 ## Behavior before editing
@@ -45,3 +44,5 @@ Before making any changes, list:
 (3) the smallest possible diff that solves the problem.
 
 Wait for my confirmation before editing.
+
+@RTK.md
